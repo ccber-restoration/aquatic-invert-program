@@ -541,7 +541,13 @@ ph_gt %>%
       cell_fill(color = "#C7DBEF"),   # Background color
       cell_text(color = "black") ), # Text color
     locations = cells_body(
-      rows = site %in% c("NPB2","NPB", "NPB1")))
+      rows = site %in% c("NPB2","NPB", "NPB1"))) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#8CB7DF"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NWP","NMC", "NVP4","CUL1","NDC","NVP2")))
   
   
 #tab_style( style = list( cell_fill(color = "#D9654B"), cell_text(color = "white") ),locations = cells_body(rows = site == "CUL1")) # Condition to match specific row
