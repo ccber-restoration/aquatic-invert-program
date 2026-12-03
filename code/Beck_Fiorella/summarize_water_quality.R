@@ -8,6 +8,9 @@ library(naniar)
 library(dplyr)
 library(ggridges)
 library(gt)
+library(tidyr)
+library(ggplot2)
+
  # general use
 
 
@@ -151,10 +154,10 @@ Pressure <- ggplot(data = water_quality10, aes(x = year, y = barometric_pressure
 
 Pressure
 
-
+ 
 # Deep dive: ----
-# Salinity ----
-
+## Salinity ----
+  
 ## Density Plot ----
 
 #visualize density salinity for all sites 
@@ -195,16 +198,23 @@ Salt_table_result<- Salt_table_result %>%
 
 Salt_table_result
 
+#in percent
+Salt_table_result_row <- Salt_table_result
+num_cols <- sapply(Salt_table_result_row, is.numeric)
+Salt_table_result_row[num_cols] <- round(prop.table(as.matrix(Salt_table_result_row[num_cols]), margin = 1) * 100, 2)
+
+print("Percent table (row-wise):")
+print(Salt_table_result_row)
+
 ## GT table ----
 
 
-custom_order <- c("PIER", "CUL1", "MO1", "NVBR", "NEC", "NMC", "NPB", "NPB1", "NWP", "NPB2","NDC", "NVP2", "NVP4")
+custom_order <- c("PIER","MO1", "NVBR", "NEC","CUL1", "NMC", "NPB", "NPB1", "NWP", "NPB2","NDC", "NVP2", "NVP4")
 
 Salt_gt <- Salt_table_result %>%
   mutate(site = factor(site, levels = custom_order)) %>%
   arrange(site)
   
-
 
 gt(Salt_gt) %>%
   tab_header(
@@ -224,7 +234,7 @@ gt(Salt_gt) %>%
       cell_fill(color = "#5992C6"),   # Background color
       cell_text(color = "black") ), # Text color
     locations = cells_body(
-      rows = site %in% c("MO1", "NEC", "NVBR", "NMC"))) %>%
+      rows = site %in% c("MO1", "NEC", "NVBR", "NMC", "PIER","CUL1"))) %>%
   tab_style(
     style = list(
       cell_fill(color = "#C7DBEF"),   # Background color
@@ -232,6 +242,41 @@ gt(Salt_gt) %>%
     locations = cells_body(
       rows = site %in% c("NDC", "NVP2", "NVP4")))
 
+## GT % ----
+#in percent
+
+custom_order <- c("PIER","MO1", "NVBR", "NEC","CUL1", "NMC", "NPB", "NPB1", "NWP", "NPB2","NDC", "NVP2", "NVP4")
+
+Salt_percent_gt <- Salt_table_result_row %>%
+  mutate(site = factor(site, levels = custom_order)) %>%
+  arrange(site)
+
+
+gt(Salt_percent_gt) %>%
+  tab_header(
+    title = "Salinity Ranges",
+    subtitle = "Data within EPA ranges") %>% #create a gt table
+  cols_align(
+    align = "center",  
+    columns = everything()) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#8CB7DF"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NPB2", "NPB1", "NPB", "NWP"))) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#5992C6"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("MO1", "NEC", "NVBR", "NMC", "PIER","CUL1"))) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#C7DBEF"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NDC", "NVP2", "NVP4")))
 
 
 ##Oligohaline sites: ---- 
@@ -272,7 +317,7 @@ oligo_line_plot
 ##Variable sites: -----
 
 variable_sites<- water_quality10 %>% #create df of sites that were variable in salinity ranges 
-  filter(site %in% c("MO1", "NEC", "NVBR", "NMC"))
+  filter(site %in% c("MO1", "NEC", "NVBR", "NMC", "PIER","CUL1"))
 
 variable_density_plot <- ggplot(data = variable_sites, aes(x = salinity_ppt, y = site, group = site, color = site)) +
   geom_density_ridges(scale = 5, alpha = 0.5) +
@@ -287,7 +332,7 @@ variable_density_plot <- ggplot(data = variable_sites, aes(x = salinity_ppt, y =
 variable_density_plot
 
 
-##Fresh to Oligohaline sites: -----
+#### Fresh to Oligohaline sites: ----
 
 Fresh_Oligo_sites<- water_quality10 %>% #create df of sites salinity that range from fresh to oligohaline
   filter(site %in% c("NDC", "NVP2", "NVP4"))
@@ -303,19 +348,6 @@ Fresh_Oligo_plot <- ggplot(data = Fresh_Oligo_sites, aes(x = salinity_ppt, y = s
   
 
 Fresh_Oligo_plot
-
-
-# PH Plots: ----
-
-density_pH <- ggplot(data = water_quality10, aes(x = p_h, y = site, group = site, color = site)) +
-  geom_density_ridges(scale = 5, alpha = 0.5) +
-  theme_ridges() + 
-  coord_cartesian(xlim = c(4, 10)) #zoom in
-
-
-
-density_pH
-
 
 #DO ----
 
@@ -351,25 +383,38 @@ DO_table_result
 
 ## GT table: ----
 
+custom_order2 <- c("NVBR","MO1", "NWP", "PIER","NVP4","NDC","NMC","NPB","NEC","NPB1","CUL1", "NPB2","NVP2")
+
+DO_gt <- DO_table_result %>%
+  mutate(site = factor(site, levels = custom_order2)) %>%
+  arrange(site)
+
 num_do_wq %>%
   count(site)
 
-DO_table_result %>%
+DO_gt %>%
   gt() %>%
   tab_header(
     title = "Dissolved Oxygen Ranges",
     subtitle = "Data within EPA ranges") %>%
   cols_align(
     align = "center",  
-    columns = everything()) %>% #create a gt table
+    columns = everything()) %>%
+  tab_style(
+  style = list(
+    cell_fill(color = "#5992C6"),   # Background color
+    cell_text(color = "black") ), # Text color
+  locations = cells_body(
+    rows = site %in% c("NDC", "NWP", "NVP4", "MO1", "NVBR", "PIER", "NMC"))) %>%
   tab_style(
     style = list(
-      cell_fill(color = "#D9654B"),   # Background color
-      cell_text(color = "white") ), # Text color
+      cell_fill(color = "#C7DBEF"),   # Background color
+      cell_text(color = "black") ), # Text color
     locations = cells_body(
-      rows = site == "CUL1")) # Condition to match specific row
-    
+      rows = site %in% c("NEC", "NPB", "NPB1")))
 
+
+# NBP2 and NVP2 both have smaller sample sizes, filter out?
 #%>%
   #fmt_number(columns = avg_value, decimals = 1)
 
@@ -425,6 +470,107 @@ density_good <- ggplot(data = DO_good, aes(x = dissolved_oxygen_mg_l, y = site, 
   theme_ridges() 
 
 density_good
+
+# PH Plots: ----
+
+density_pH <- ggplot(data = water_quality10, aes(x = p_h, y = site, group = site, color = site)) +
+  geom_density_ridges(scale = 5, alpha = 0.5) +
+  theme_ridges() + 
+  coord_cartesian(xlim = c(4, 10)) #zoom in
+
+## Denisty plot ----
+
+
+density_ph <- ggplot(data = water_quality10, aes(x = p_h, y = site, group = site, color = site)) +
+  geom_density_ridges(scale = 5, alpha = 0.5) +
+  theme_ridges() +
+  coord_cartesian(xlim = c(0, 27)) + #zoom in
+  geom_vline(xintercept = 0) + # Acidic 
+  geom_vline(xintercept = 7) + # Neutral  
+  geom_vline(xintercept = 11) + # Alakine
+  theme_ridges() 
+
+density_ph
+
+
+## pH Table ----
+
+breaks_ph <- c(-Inf,6.5, 7,7.1,8.5,Inf) # -inf to 7 acidic, 7 to 7.99 nuetral, 7.99 to inf is alkaline 
+labels_ph <- c("Below prefered","Acidic","Neutral","Alakine", "Above prefered") #create labels for tabel breaks 
+
+
+ph_tb <- water_quality10 %>%
+    mutate(p_h = round(p_h, 2),range = factor(cut(p_h, breaks = breaks_ph, labels = labels_ph),levels = labels_ph)) %>%
+  filter(!is.na(p_h))
+
+ph_table_result <- ph_tb %>%
+  group_by(site, range) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  pivot_wider(names_from = range, values_from = count, values_fill = 0) %>%
+  select(site, all_of(labels_ph)) 
+
+range_levels_ph <- levels(ph_tb$range)
+ph_table_result<- ph_table_result %>%
+  select(site, all_of(range_levels_ph))
+
+ph_table_result
+
+## GT Table ----
+
+custom_order3 <- c("NVBR","MO1","PIER","NEC","NWP","NMC","NVP4","CUL1","NDC","NVP2","NBP1","NPB","NPB1","NPB2")
+ph_gt <- ph_table_result %>%
+  mutate(site = factor(site, levels = custom_order3)) %>%
+  arrange(site)
+
+ph_gt %>%
+  gt() %>%
+  tab_header(
+    title = "pH Ranges",
+    subtitle = "Data within EPA ranges") %>%
+  cols_align(
+    align = "center",  
+    columns = everything()) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#5992C6"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NVBR", "MO1", "PIER","NEC","NWP", "NMC","NVP4","CUL1", "NDC", "NVP2"))) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#C7DBEF"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NPB2","NPB", "NPB1"))) %>%
+  tab_style(
+    style = list(
+      cell_fill(color = "#8CB7DF"),   # Background color
+      cell_text(color = "black") ), # Text color
+    locations = cells_body(
+      rows = site %in% c("NWP","NMC", "NVP4","CUL1","NDC","NVP2")))
+  
+  
+#tab_style( style = list( cell_fill(color = "#D9654B"), cell_text(color = "white") ),locations = cells_body(rows = site == "CUL1")) # Condition to match specific row
+
+# Temperature ----
+
+## Denisty plot ----
+density_temp <- ggplot(data = water_quality10, aes(x = temperature_c, y = site, group = site, color = site)) +
+  geom_density_ridges(scale = 5, alpha = 0.5) +
+  theme_ridges()  
+
+density_temp 
+
+
+#Pressure----
+
+## Denisty plot ----
+
+density_pressure <- ggplot(data = water_quality10, aes(x =  barometric_pressure_mm_hg, y = site, group = site, color = site)) +
+  geom_density_ridges(scale = 5, alpha = 0.5) +
+  theme_ridges()  
+
+density_pressure 
 
 
 
